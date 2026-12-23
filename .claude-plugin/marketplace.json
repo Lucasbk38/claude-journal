@@ -1,0 +1,13 @@
+{
+  "name": "claude-journal",
+  "owner": {
+    "name": "Lucasbk38"
+  },
+  "plugins": [
+    {
+      "name": "journal",
+      "source": "./",
+      "description": "A pane that opens when you come back: what Claude needs from you, what is done, running and next, with times and tokens (/journal)"
+    }
+  ]
+}
