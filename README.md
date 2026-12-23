@@ -27,6 +27,10 @@ From a shell: `claude plugin install journal --marketplace Lucasbk38/claude-jour
 - `/journal` opens it at any time. In a terminal under 110 columns, type it once.
 - To resize it, drag its left edge. Beside the chat it can take at most 45% of the terminal; for more, press `full window` at its top or type `/journal full`.
 
+In **Done**, an amber star (★) is what was finished since you last left; a green check (✓) is what was already there before.
+
+While a question or another dialog waits on screen, the wheel does not reach the pane: click `▼ more` and `▲ up` at its top to page through it.
+
 ## How it is filled
 
 Claude writes in it through one small tool, `board`, which costs a few tokens each time. When a turn ends without using it, the first line of the reply is added under Done, with a link to the reply. Everything stays on your computer.

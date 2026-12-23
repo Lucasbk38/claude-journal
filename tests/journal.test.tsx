@@ -113,3 +113,30 @@ test('an answer stays until it is checked off', async ($, on) => {
   expect([await has(/Answers/), await has(/No answer to read/)].join()).toBe('true,true')
   await ui.unmount()
 })
+
+test('while a question waits, the wheel is dead: buttons page through the pane', async ($, on) => {
+  on('clock.now', () => ({ value: 1000 }))
+  on('agent.list', () => ({ value: [] }) as never)
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000 }, rateLimits: [] } }) as never)
+  await $.tool.call({ tool: 'mcp__journal__board', done: Array.from({ length: 12 }, (_, i) => ({ title: `Task ${i + 1}.` })) } as never)
+  const mount = (isPromptCovered?: true) => $.ui.mount({
+    plugin: 'journal', component: 'Pane', requestId: 'journal', surface: 'terminal',
+    props: { title: 'Journal', isFocused: false, isPromptCovered, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+  } as never)
+
+  const calm = await mount()
+  expect(!!(await calm.find({ key: 'down' } as never))).toBe(false)
+  await calm.unmount()
+
+  const ui = await mount(true)
+  const has = async (text: RegExp) => !!(await ui.find({ text }))
+
+  expect([await has(/Needs you/), await has(/Task 1\./)].join()).toBe('true,true')
+  await ui.press({ key: 'down' } as never)
+  expect(await has(/Needs you/)).toBe(false)
+  for (let i = 0; i < 12 && (await ui.find({ key: 'down' } as never)); i++) await ui.press({ key: 'down' } as never)
+  expect(await has(/Task 1\./)).toBe(true)
+  for (let i = 0; i < 12 && !(await has(/Needs you/)); i++) await ui.press({ key: 'up' } as never)
+  expect(await has(/Needs you/)).toBe(true)
+  await ui.unmount()
+})

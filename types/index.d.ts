@@ -17,6 +17,6 @@ export type Presence = { leftAt: number | null; since: number; awayMs: number }
 
 declare module 'claude-code' {
   interface PluginState {
-    journal: { board: Shaped<Board>; asking: Shaped<string[]>; presence: Shaped<Presence>; isLong: Shaped<boolean> }
+    journal: { board: Shaped<Board>; asking: Shaped<string[]>; presence: Shaped<Presence>; isLong: Shaped<boolean>; page: Shaped<number> }
   }
 }
