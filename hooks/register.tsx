@@ -160,6 +160,14 @@ export const register: Register = on => {
     return <Text dimColor>☰ Journal updated</Text>
   })
 
+  // Its result would say the same again on a second row.
+  on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
+    if (e.props.tool !== TOOL || e.props.isExpanded || e.props.isErrored) return next(e)
+    const { Box } = $.ui.resolve(e)
+
+    return <Box />
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Progress, Link } = $.ui.resolve(e)
     const now = await $.clock.now()
