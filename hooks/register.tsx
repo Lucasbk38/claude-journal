@@ -54,10 +54,23 @@ const pagesOf = (rows: number[], from: number, room: number) => {
   return { at, last, down: Math.min(last, at + fit(rows.slice(at))), up: Math.max(0, at - fit(rows.slice(0, at).reverse())) }
 }
 
+const FENCE = /^```(\w*)\n([\s\S]*?)\n```$/m
+/** Languages the engine cannot colour, drawn as the closest one it can. */
+const CLOSEST: Record<string, string> = { heat: 'swift', ht: 'swift' }
+
+/** A text cut at its fenced code blocks; only these have a language. */
+const partsOf = (text: string): { text: string; language?: string }[] => {
+  const pieces = text.split(new RegExp(FENCE.source, 'gm'))
+
+  return pieces.flatMap((piece, i) => i % 3 === 1 ? []
+    : i % 3 === 2 ? [{ text: piece, language: CLOSEST[pieces[i - 1]!] ?? pieces[i - 1]! }]
+      : piece.trim() ? [{ text: piece.trim() }] : [])
+}
+
 const questionsOf = (input: unknown): string[] => {
   const list = (input as { questions?: { question?: unknown }[] }).questions
 
-  return Array.isArray(list) ? list.map(one => String(one?.question ?? '')).filter(Boolean) : []
+  return Array.isArray(list) ? list.map(one => partsOf(String(one?.question ?? '')).filter(part => part.language === undefined).map(part => part.text).join(' ')).filter(Boolean) : []
 }
 
 export const register: Register = on => {
@@ -169,7 +182,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button, Progress, Link } = $.ui.resolve(e)
+    const { Box, Text, Button, Progress, Link, Code } = $.ui.resolve(e)
     const now = await $.clock.now()
     const { needs, done, doing, next: later, answers = [] } = await read($, board)
     const asked = await read($, asking)
@@ -194,6 +207,15 @@ export const register: Register = on => {
     )
     // An https address is a link, whole even when the pane is too narrow to show it on one line.
     const linked = (text: string) => text.split(/(https:\/\/[^\s)]+)/).map(part => (part.startsWith('https://') ? <Link href={part}>{part}</Link> : part))
+    // `name` in a sentence takes a colour of its own.
+    const words = (text: string) => text.split(/(`[^`\n]+`)/).map(part => (/^`.+`$/.test(part) ? <Text color={BLUE} dimColor={false}>{part.slice(1, -1)}</Text> : linked(part)))
+    const details = (text: string, isDim: boolean) => (
+      <Box paddingLeft={3} flexDirection="column">
+        {partsOf(text).map(part => (part.language === undefined
+          ? <Text dimColor={isDim} wrap="wrap">{words(part.text)}</Text>
+          : <Code source={part.text} language={part.language} />))}
+      </Box>
+    )
     const row = (icon: string, color: string, one: Task, right: string, isBold = false) => (
       <Box flexDirection="column">
         <Box>
@@ -201,7 +223,7 @@ export const register: Register = on => {
           <Box flexGrow={1}><Text bold={isBold} wrap="wrap">{one.title}</Text></Box>
           {right ? <Box flexShrink={0} marginLeft={2}><Text dimColor>{right}</Text></Box> : null}
         </Box>
-        {one.detail ? <Box paddingLeft={3}><Text dimColor wrap="wrap">{linked(one.detail)}</Text></Box> : null}
+        {one.detail ? details(one.detail, true) : null}
       </Box>
     )
     const agentRow = (a: AgentInfo) => row('◆', MAUVE, { title: a.description || a.name || a.type },
@@ -214,7 +236,7 @@ export const register: Register = on => {
     const isWaiting = asked.length > 0 || e.props.isPromptCovered === true
     const wide = Math.max(10, e.props.bodyColumns - 24)
     // The rows a text takes, estimated high: a page that shows a block twice beats one that skips it.
-    const tall = (...texts: (string | undefined)[]) => texts.reduce((n, text) => n + (text ? Math.ceil(text.length / wide) : 0), 0)
+    const tall = (...texts: (string | undefined)[]) => texts.reduce((n, text) => n + (text ? text.split('\n').reduce((m, line) => m + Math.max(1, Math.ceil(line.length / wide)), 0) : 0), 0)
     // Each block of the pane, after the rows it takes.
     const blocks: [number, RenderElement][] = []
     const add = (rows: number, node: RenderElement) => { blocks.push([rows, node]) }
@@ -237,7 +259,7 @@ export const register: Register = on => {
             <Box flexGrow={1}><Text bold wrap="wrap">{one.title}</Text></Box>
             <Box flexShrink={0} marginLeft={2}><Text dimColor>{clockTime(one.at)}</Text></Box>
           </Box>
-          {one.detail ? <Box paddingLeft={3}><Text wrap="wrap">{linked(one.detail)}</Text></Box> : null}
+          {one.detail ? details(one.detail, false) : null}
         </Box>
       ))
     if (answers.length > 1) add(1, <Box paddingLeft={3}><Button key="check-all" plain dimColor onPress={() => update($, board, old => checked(old))}>☑ check all</Button></Box>)

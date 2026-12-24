@@ -1,6 +1,6 @@
 {
   "name": "journal",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "A pane that opens when you come back: what Claude needs from you, what is done, running and next, with times and tokens (/journal)",
   "types": "./types/index.d.ts",
   "author": {

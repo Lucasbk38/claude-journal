@@ -57,6 +57,7 @@ test('the pane shows the four sections, and opens on return', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'mcp__journal__board',
     needs: [{ title: 'Choose the icon', detail: 'round or square', kind: 'answer' }],
+    answers: [{ title: 'How to count?', detail: 'With `State`:\n```heat\nlet n = State(0)\n```' }],
     done: [{ title: 'Login works', minutes: 12, tokens: 41_300 }],
     doing: [{ title: 'Tests', percent: 40 }], next: [{ title: 'Publish', minutes: 5 }],
   } as never)
@@ -64,6 +65,9 @@ test('the pane shows the four sections, and opens on return', async ($, on) => {
     plugin: 'journal', component: 'Pane', requestId: 'journal', surface: 'terminal',
     props: { title: 'Journal', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   } as never)
+
+  expect((await ui.find({ type: 'Code' }))?.props).toMatchObject({ source: 'let n = State(0)', language: 'swift' })
+  expect(await ui.find({ type: 'Text', text: /^State$/ })).toBeDefined()
 
   const missing: string[] = []
 
