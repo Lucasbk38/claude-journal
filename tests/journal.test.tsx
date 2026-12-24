@@ -144,3 +144,32 @@ test('while a question waits, the wheel is dead: buttons page through the pane',
   expect(await has(/Needs you/)).toBe(true)
   await ui.unmount()
 })
+
+test('the phone gets the whole pane, with no window buttons and no pages', async ($, on) => {
+  let opened = 0
+
+  on('clock.now', () => ({ value: 1000 }))
+  on('agent.list', () => ({ value: [] }) as never)
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000 }, rateLimits: [] } }) as never)
+  on('ui.open', () => { opened++; return { value: { isPlaced: true } } as never })
+  on('session.attach', () => ({ clientId: 'phone' }) as never)
+  const join = () => $.session.attach({ surface: 'mobile', clientId: 'phone' } as never)
+
+  await join()
+  expect(opened).toBe(0)
+  await $.tool.call({ tool: 'mcp__journal__board', answers: [{ title: 'Which port?', detail: '8080' }], done: Array.from({ length: 12 }, (_, i) => ({ title: `Task ${i + 1}.` })) } as never)
+  await join()
+  expect(opened).toBe(1)
+
+  const ui = await $.ui.mount({
+    plugin: 'journal', component: 'Pane', requestId: 'journal', surface: 'mobile',
+    props: { title: 'Journal', isFocused: false, isPromptCovered: true, bodyColumns: 40, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+  } as never)
+  const has = async (text: RegExp) => !!(await ui.find({ text }))
+
+  expect([await has(/Needs you/), await has(/8080/), await has(/Task 12\./), await has(/full window/)].join()).toBe('true,true,true,false')
+  expect(!!(await ui.find({ key: 'down' } as never))).toBe(false)
+  await ui.press({ key: 'check:Which port?' } as never)
+  expect(await has(/8080/)).toBe(false)
+  await ui.unmount()
+})

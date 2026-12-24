@@ -31,6 +31,8 @@ In **Done**, an amber star (★) is what was finished since you last left; a gre
 
 While a question or another dialog waits on screen, the wheel does not reach the pane: click `▼ more` and `▲ up` at its top to page through it.
 
+On a phone, open the session in the Claude app (Remote Control): the journal opens by itself in the list of mods, or type `/journal`.
+
 ## How it is filled
 
 Claude writes in it through one small tool, `board`, which costs a few tokens each time. When a turn ends without using it, the first line of the reply is added under Done, with a link to the reply. Everything stays on your computer.

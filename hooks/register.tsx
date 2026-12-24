@@ -98,6 +98,15 @@ export const register: Register = on => {
     return { text: 'Journal opened. Drag its left edge to resize it, /journal full fills the window.' }
   })
 
+  // A phone lists the panes that are open: this one is there as soon as it connects.
+  on('session.attach', { surface: 'mobile' }, async ($, e, next) => {
+    const attached = await next(e)
+
+    if ((await read($, board)).at) await open($)
+
+    return attached
+  })
+
   on('tool.call', { tool: TOOL }, async ($, e) => {
     const now = await $.clock.now()
 
@@ -231,9 +240,11 @@ export const register: Register = on => {
     const five = usage?.rateLimits.find(limit => limit.kind === 'five_hour')
     const heat = (percent: number) => (percent >= 85 ? RED : percent >= 60 ? AMBER : GREEN)
 
+    // On the phone the pane fills its own sheet and scrolls under the finger, question or not.
+    const isPhone = e.surface === 'mobile'
     // The wheel and the scroll keys do not reach a pane while a dialog waits, only clicks do:
     // the content is then drawn from a page on, under Buttons that turn it.
-    const isWaiting = asked.length > 0 || e.props.isPromptCovered === true
+    const isWaiting = !isPhone && (asked.length > 0 || e.props.isPromptCovered === true)
     const wide = Math.max(10, e.props.bodyColumns - 24)
     // The rows a text takes, estimated high: a page that shows a block twice beats one that skips it.
     const tall = (...texts: (string | undefined)[]) => texts.reduce((n, text) => n + (text ? text.split('\n').reduce((m, line) => m + Math.max(1, Math.ceil(line.length / wide)), 0) : 0), 0)
@@ -312,6 +323,8 @@ export const register: Register = on => {
         {e.props.placement !== 'full' ? <Button key="full" plain dimColor onPress={() => open($, true)}>full window</Button> : null}
       </Box>
     )
+
+    if (isPhone) return <Box flexDirection="column">{blocks.map(([, node]) => node)}</Box>
 
     if (!isWaiting)
       return (
